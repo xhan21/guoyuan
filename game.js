@@ -3,10 +3,10 @@
   const E=window.Orchard, A=window.OrchardAudio, $=id=>document.getElementById(id);
   const grid=$('grid'), status=$('message'), cover=$('cover'), dialog=$('dialog'), details=$('detail');
   const names=['苹果','葡萄','青梨','柠檬','蓝莓'], sprites=['apple.svg','grapes.svg','pear.svg','lemon.svg','berry.svg'];
-  const KEY='orchard.day.v1', baseSettings={fx:true,music:false,big:false,quiet:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),auto:true,mute:false};
+  const KEY='orchard.day.v1', baseSettings={fx:true,music:false,big:true,quiet:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),auto:true,mute:false};
   const baseStats={cleared:0,maxScore:0,bestCombo:0,picked:0,steps:0};
   const PROMPT='交换相邻水果，三个连成一排就能消除', smallPrompt='交换相邻水果，连成三个就消除';
-  const normal=()=>window.innerWidth<720?smallPrompt:PROMPT;
+  const normal=()=>window.innerWidth<365?'交换水果，连成三个就消除':window.innerWidth<720?smallPrompt:PROMPT;
   let state=E.start(), stats={...baseStats}, settings={...baseSettings}, saved=true, selected=-1, locked=false, hintTimer=0, messageTimer=0,
       down=null, mode='', focusReturn=null, incoming=null, lastRead='', sequence=0;
   const cells=[], fruits=[], icons=[], goals=[], meter=document.querySelector('.meter'), stars=[...meter.querySelectorAll('img')];
@@ -192,7 +192,7 @@
       el.classList.add('hinted');
     }
     if(explicit)A.play('hint');
-    say('依次点一下绿框里的两个水果');
+    say('依次点两个绿框里的水果');
   }
   function moveFx(a,b,ms){
     for(const i of [a,b]){
@@ -418,6 +418,9 @@
     }
     scheduleHint();
   }
+  window.addEventListener('resize',()=>{
+    if([PROMPT,smallPrompt,'交换水果，连成三个就消除'].includes(status.textContent))status.textContent=normal();
+  });
   window.addEventListener('storage',ev=>{if(ev.key===KEY)sync();});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){stopFx();clearHint();down=null;if(selected<0)say(normal());}

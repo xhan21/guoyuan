@@ -1,5 +1,5 @@
-// This origin holds only the orchard. Replace its previous asset set on a new release.
-const CACHE='sunny-orchard-20261216-1';
+// Keep other GitHub Pages projects on this origin untouched.
+const CACHE='sunny-orchard-20261216-2';
 const FILES=['./','index.html','engine.js','game.js','sound.js','style.css','app.webmanifest','icon.png','sun.webp','title.webp','mimi.webp','apple.svg','grapes.svg','lemon.svg','pear.svg','berry.svg','star.svg','bulb.svg','shuffle.svg','cup.svg'];
 const paths=new Set(FILES.map(f=>new URL(f,self.registration.scope).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{

@@ -146,16 +146,16 @@ html.big{font-size:116%}
   .big #level{font-size:clamp(19px,5.4vw,29px)}
   #grid{box-shadow:0 0 0 2px #9e501f,0 2px 0 1px #ffd276}
 }
-@media(max-aspect-ratio: 6/5) and (max-height:730px) {
-  #game{gap:12px}
+@media(max-aspect-ratio: 6/5) and (max-height:795px) {
+  #game{gap:10px;padding-top:max(5px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
   :root{--side:min(95vw, max(286px,calc(100 * var(--v) - 318px)))}
   .panel{min-height:92px;padding-top:4px;padding-bottom:4px}
-  h1 img{max-width:185px}
+  h1 img{max-width:155px}
   #coach{margin-top:3px}
 }
 @media(min-aspect-ratio: 6/5) and (max-height:555px) and (orientation:landscape) {
   :root{--button:40px;--side:max(254px,min(70vh,51vw));--body:16px}
-  #game{gap:8px;padding:6px 0 9px}
+  #game{gap:5px;padding:4px 0 8px}
   h1 img{width:34vh}
   .play{gap:3vw}
   .status{width:min(20.5vw,41vh)}
@@ -186,7 +186,7 @@ html.still *{animation:none!important;transition:none!important}
 .tool span,.level,.goal,.score{white-space:nowrap}
 @media(max-aspect-ratio:6/5), (max-width:760px) and (orientation:portrait){
   #coach{min-height:2.54em}
-  .big #coach{min-height:3.65em;max-width:min(96vw,650px);padding-top:.25em;padding-bottom:.25em}
+  .big #coach{min-height:2.3em;max-width:min(96vw,650px);padding-top:.25em;padding-bottom:.25em}
   .big #message{max-width:14em}
   .big .tool span{font-size:1.04em}
   #level.wide{font-size:clamp(15px,4vw,24px)}
@@ -204,4 +204,44 @@ html.still *{animation:none!important;transition:none!important}
   .cat{width:16%;top:1%}
   #dialog{font-size:1.09rem;padding-inline:12px}
   h2{font-size:1.43rem;margin-inline:26px}
+}
+/* Short phones: retain six columns of 44px or larger targets while compacting the bars. */
+@media(max-aspect-ratio:6/5) and (max-width:519px) and (max-height:795px) {
+  #coach,.big #coach{min-height:42px;padding-block:.18em;font-size:clamp(17px,4.7vw,21px)}
+  .big #coach{font-size:clamp(19px,5.2vw,23px)}
+  .goal img,.big .goal img{max-width:40%}
+  .order .label{line-height:1.1}
+  .panel{padding-block:3px}
+  #level{line-height:1.35}
+  .tool{min-height:48px;height:min(14vw,54px)}
+  #game{gap:9px}
+  .largecount .goal img,.triple .goal img{width:min(8vw,35px)}
+}
+@media(max-aspect-ratio:6/5) and (max-width:519px) and (max-height:630px) {
+  #game{gap:8px;padding-block:4px 8px}
+  .panel{min-height:84px;padding-block:1px}
+  h1 img{max-width:136px}
+  #coach,.big #coach{min-height:38px;margin-top:2px}
+  .tool{height:46px;min-height:46px}
+  #level{line-height:1.2}
+  .meter{height:14px}.score{gap:.09em}
+  #goals,#goals.triple{margin-top:1%}
+}
+/* Tablets: use the available height for a square board without pushing tools below the fold. */
+@media(max-aspect-ratio:6/5) and (min-width:520px) {
+  :root {--side:min(94vw,58vh,720px);--button:clamp(45px,6.2vh,64px);--body:clamp(18px,2.35vh,27px)}
+  #game{gap:1.4vh;padding-block:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-bottom))}
+  .status,header,.tools{width:min(94vw,68vh,725px)}
+  h1 img{width:23vh;max-width:52vw}
+  .panel{min-height:11.7vh;padding-block:.45vh}
+  .cat{width:16%}
+  #level,.big #level,.goal,.triple .goal{font-size:clamp(18px,2.5vh,28px);line-height:1.23}
+  #score{font-size:clamp(23px,3.14vh,38px)}
+  .meter{height:2.4vh}
+  .order .label{line-height:1.12}
+  .goal img,.largecount .goal img,.triple .goal img{max-width:6.1vh}
+  #goals,#goals.triple{margin-top:.6vh}
+  #coach,.big #coach{min-height:5vh;padding-block:.24em;font-size:clamp(18px,2.37vh,28px)}
+  .tool{height:6.55vh;min-height:48px;font-size:clamp(20px,2.8vh,34px)}
+  .tool img{max-width:5.6vh}
 }
