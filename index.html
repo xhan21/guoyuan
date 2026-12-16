@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#66c6fb">
+<meta name="description" content="轻松摘水果，和小橘猫一起收获满满。大图案、不限时间，随时接着玩。">
+<title>果园消消乐</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <header>
+    <h1><img src="title.webp" alt="果园消消乐"></h1>
+    <nav aria-label="游戏设置">
+      <button class="round" id="sound" aria-label="静音" title="声音">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M6 16H14L25 7Q28 5 28 9V39Q28 43 25 41L14 32H6Q3 32 3 29V19Q3 16 6 16Z"/>
+        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4.5"><path class="on" d="M34 17Q39 24 34 31M39 10Q51 24 39 38"/><path class="off" d="M34 18L45 30M34 30L45 18"/></g></svg>
+      </button>
+      <button class="round" id="prefs" aria-label="设置和玩法" title="设置和玩法"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M19 3Q24 1 29 3L30 9L34 11L40 9Q44 12 45 18L40 22V26L45 30Q44 36 40 39L34 37L30 39L29 45Q24 47 19 45L18 39L14 37L8 39Q4 36 3 30L8 26V22L3 18Q4 12 8 9L14 11L18 9ZM24 15a9 9 0 1 0 .01 0"/></svg></button>
+    </nav>
+  </header>
+  <div class="play">
+    <aside class="status" aria-label="本关进度">
+      <img src="mimi.webp" alt="" class="cat" draggable="false">
+      <div class="panel">
+        <div class="level"><span id="level">第 1 关</span></div>
+        <div class="score">
+          <div class="label">得分</div>
+          <strong id="score">0</strong>
+          <div class="meter" aria-label="收集进度" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="track"><i id="fill"></i></div>
+            <img src="star.svg" alt=""><img src="star.svg" alt=""><img src="star.svg" alt="">
+          </div>
+        </div>
+        <div class="order">
+          <div class="label"><span class="long">收集</span>目标</div>
+          <div id="goals"></div>
+        </div>
+      </div>
+    </aside>
+    <section class="board" id="board" aria-label="水果棋盘">
+      <div id="grid"></div>
+      <span class="bolt tl"></span><span class="bolt tr"></span><span class="bolt bl"></span><span class="bolt br"></span>
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <div id="praise" aria-hidden="true"></div>
+    </section>
+    <div class="tools" aria-label="游戏工具">
+      <button id="hint" class="tool green"><img src="bulb.svg" alt=""><span>提示</span></button>
+      <button id="mix" class="tool blue"><img src="shuffle.svg" alt=""><span>换一换</span></button>
+      <button id="record" class="tool orange"><img src="cup.svg" alt=""><span>战绩</span></button>
+    </div>
+  </div>
+  <div id="coach" role="status" aria-live="polite">
+    <button id="how" aria-label="查看玩法">?</button>
+    <span id="message">交换相邻水果，三个连成一排就能消除</span>
+  </div>
+</main>
+<div id="cover" hidden>
+  <section role="dialog" aria-modal="true" aria-labelledby="heading" id="dialog" tabindex="-1">
+    <button id="close" class="round" aria-label="关闭">×</button>
+    <h2 id="heading"></h2>
+    <div id="detail"></div>
+  </section>
+</div>
+<script src="engine.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
