@@ -15,7 +15,7 @@
   function valid(s,rec){
     if(!s||!rec||!['score','moves','level','combo'].every(k=>okNum(s[k]))||s.level<1 ||
        !Object.keys(baseStats).every(k=>okNum(rec[k]))||!Array.isArray(s.cells)||s.cells.length!==36||
-       s.cells.some(v=>!okNum(v)||v>=20)||E.lines(s.cells).length||!E.moves(s.cells).length||!Array.isArray(s.goals))return false;
+       s.cells.some(v=>!okNum(v)||v>=25)||E.lines(s.cells).length||!E.moves(s.cells).length||!Array.isArray(s.goals))return false;
     const goals=E.goals(s.level);
     return s.goals.length===goals.length&&s.goals.every((g,i)=>g&&g.id===goals[i].id&&g.need===goals[i].need&&okNum(g.got)&&g.got<=g.need)
       &&rec.cleared===s.level-(E.solved(s)?0:1);
@@ -43,13 +43,14 @@
   }
   function backup(){
     const v=[state.level,state.score,state.moves,state.combo,...state.goals.map(g=>g.got),...Object.keys(baseStats).map(k=>stats[k])];
-    const t='GY1-'+state.cells.map(x=>x.toString(20)).join('')+'-'+v.map(x=>x.toString(36)).join('-');
+    // One digit per fruit. 0..j still read exactly as before. k..o are 3x3 fruit.
+    const t='GY1-'+state.cells.map(x=>x.toString(25)).join('')+'-'+v.map(x=>x.toString(36)).join('-');
     return t+'-'+checksum(t);
   }
   function decode(txt){
     const code=txt.trim().replace(/\s+/g,'');
-    if(code.length>300||!/^GY1-[0-9a-j]{36}(-[0-9a-z]+)+$/.test(code)||checksum(code.slice(0,-5))!==code.slice(-4))return null;
-    const parts=code.split('-'), board=Array.from(parts[1],c=>parseInt(c,20)), v=parts.slice(2,-1).map(c=>parseInt(c,36));
+    if(code.length>300||!/^GY1-[0-9a-o]{36}(-[0-9a-z]+)+$/.test(code)||checksum(code.slice(0,-5))!==code.slice(-4))return null;
+    const parts=code.split('-'), board=Array.from(parts[1],c=>parseInt(c,25)), v=parts.slice(2,-1).map(c=>parseInt(c,36));
     const [level,score,moves,combo]=v, gs=E.goals(level), rec={};
     if(v.length!==4+gs.length+Object.keys(baseStats).length)return null;
     gs.forEach((g,i)=>g.got=v[i+4]); Object.keys(baseStats).forEach((k,i)=>rec[k]=v[4+gs.length+i]);
@@ -132,7 +133,7 @@
       if(el._value===v)continue;
       if(el._value==null||el._value%5!==f)icons[i].src=sprites[f];
       el._value=v;el.dataset.k=k;
-      cells[i].setAttribute('aria-label',(Math.floor(i/6)+1)+'行'+(i%6+1)+'列 '+['','横纹','竖纹','星星'][k]+names[f]);
+      cells[i].setAttribute('aria-label',(Math.floor(i/6)+1)+'行'+(i%6+1)+'列 '+['','横纹','竖纹','星星','九宫格炸弹，'][k]+names[f]);
     }
   }
   function starsFor(gs){return gs.reduce((a,g)=>a+g.got,0)/gs.reduce((a,g)=>a+g.need,0);}
@@ -216,6 +217,14 @@
     await wait(settings.quiet?25:340);if(id!==sequence)return;
     locked=false;scheduleHint();
   }
+  function feedback({created,triggers,combo,hits,blast}){
+    const star=triggers.find(([,k])=>k===3);
+    if(star)return '消除全部'+names[star[2]];
+    if(blast.length)return '九宫格爆炸';
+    if(triggers.length)return triggers[0][1]===1?'消除一整行':'消除一整列';
+    if(created.length)return ['','获得横纹水果','获得竖纹水果','获得星星水果','获得九宫格炸弹'][E.kind(created[0][1])];
+    return combo>=2?combo+' 连消':hits.length>=5?'太棒了':'摘到 '+hits.length+' 个水果';
+  }
   async function attempt(a,b){
     if(locked||mode||!E.adjacent(a,b)||E.solved(state))return;
     deselect();clearHint();locked=true;const id=++sequence;
@@ -241,18 +250,22 @@
       A.play('swap');moveFx(a,b,154);await wait(slow?150:16);
       if(id!==sequence)return;
       for(const frame of result.frames){
-        const {c,hits,created,triggers,after,drop,combo,points}=frame;
+        const {c,hits,created,triggers,after,drop,combo,points,blast}=frame;
         paint(c);update(frame);
         const special=created.length||triggers.length;
-        A.play(special?'special':'match',combo);
+        A.play(blast.length?'burst':special?'special':'match',combo);
         if(combo>=2||special)bounce(document.querySelector('.cat'));
         if(combo>=2)praise(combo+' 连消！');
         else if(special)praise(triggers.length?'大丰收！':'好厉害！');
-        const title=triggers.length?'特效果实':created.length?(E.kind(created[0][1])===3?'获得星星水果':'获得条纹果实'):combo>=2?combo+' 连消':hits.length>=5?'太棒了':'摘到 '+hits.length+' 个水果';
-        say(title+'　+'+points+' 分',2200);
+        say(feedback(frame)+'　+'+points+' 分',2200);
+        for(const i of blast)animate(cells[i],[
+          {backgroundColor:'#fff9b0',boxShadow:'inset 0 0 0 4px #fff'},
+          {backgroundColor:'#ffac36',boxShadow:'inset 0 0 0 3px #ff7422',offset:.46},
+          {backgroundColor:'var(--tile,#fff1c9)',boxShadow:'inset 0 0 0 0 transparent'}
+        ],385);
         sparkle(hits,c);
         for(const i of hits)animate(fruits[i],[{transform:'scale(1)'},{transform:'scale(1.13)',offset:.32},{transform:'scale(.08)',opacity:0}],190);
-        await wait(slow?(special?222:185):38);if(id!==sequence)return;
+        await wait(slow?(blast.length?315:special?222:185):38);if(id!==sequence)return;
         paint(after);
         for(let i=0;i<36;i++)if(drop[i]){
           animate(fruits[i],[{transform:'translateY(-'+(112.4*drop[i])+'%)',opacity:.76},{transform:'translateY(4%)',opacity:1,offset:.78},{transform:'translateY(-2.5%)',offset:.91},{transform:'translateY(0)'}],259,'ease-out');
@@ -260,7 +273,10 @@
         if(slow)A.play('fall');await wait(slow?265:32);if(id!==sequence)return;
       }
       if(result.mixed){paint(state.cells);entry();say('没有组合啦，已自动换一换',2500);}
-      else if(result.frames.some(f=>f.created.length)&&!E.solved(state)&&state.cells.some(E.kind))say('交换特殊水果，启动特效',4200);
+      else if(result.frames.some(f=>f.created.length)&&!E.solved(state)&&state.cells.some(E.kind)){
+        const kinds=state.cells.map(E.kind);
+        say(kinds.includes(4)?'移动九宫格，炸开周围一圈':kinds.includes(3)?'星星和谁换，就消哪一种':'移动条纹水果，消一行或一列',4200);
+      }
     } finally {
       if(id===sequence){
         locked=false;paint(state.cells);update(state,false);
@@ -275,7 +291,7 @@
     if(selected===i){deselect();say(normal());scheduleHint();return;}
     if(E.adjacent(selected,i)){attempt(selected,i);return;}
     deselect();selected=i;cells[i].classList.add('chosen');cells[i].setAttribute('aria-pressed','true');
-    A.play('tap');say(E.kind(state.cells[i])?'点旁边的水果，启动特效':'再点旁边的一个水果');
+    A.play('tap');say(['再点旁边的一个水果','交换后，消除所在行','交换后，消除所在列','星星和谁换，就消哪一种','移到哪格，就以它为中心炸开'][E.kind(state.cells[i])]);
   }
   grid.addEventListener('pointerdown',ev=>{
     if(locked||mode||!ev.isPrimary||ev.button!==0)return;
@@ -329,10 +345,13 @@
     open('settings','游戏设置',opts+button('help','怎么玩')+button('close','继续游戏','green'));
   }
   function help(){
+    const rule=(k,label,hint)=>'<div class="rule"><span class="fruit" data-k="'+k+'"><img src="apple.svg" alt=""><i></i></span><div><b>'+label+'</b><br>'+hint+'</div></div>';
     open('help','怎么玩','<div class="demo"><img src="apple.svg" alt=""><img src="apple.svg" alt=""><img src="apple.svg" alt=""></div>'+
       '<p class="note">先点一个水果，再点它上、下、左、右的一个水果，也可以直接滑动交换。</p>'+
       '<p class="note">横着或竖着连成 3 个就能消除。收齐目标水果就过关，不限时间，不限步数。</p>'+
-      '<p class="note">连成 4 个会留下条纹果实，能消一整行或一整列。连成 5 个或十字形，会留下星星水果，能消除场上所有同种水果。和旁边任一水果交换就能发动！</p>'+
+      rule(1,'直线 4 个 · 条纹水果','移动横纹消一行，移动竖纹消一列。')+
+      rule(3,'直线 5 个 · 星星水果','星星和谁换，就消哪一种。比如和葡萄换，就消掉所有葡萄。')+
+      rule(4,'直角 5 个 · 九宫格炸弹','摆成 L 形、T 形或十字形就能得到。移动后，消除落点和周围一圈，最多 9 格。')+
       '<p class="note">找不到组合时，点“提示”或“换一换”，都不扣分。</p>'+button('close','我知道了','green'));
   }
   function record(){

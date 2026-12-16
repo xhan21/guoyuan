@@ -225,7 +225,7 @@
     if (t - recent[name] < (intervals[name] || 0.035)) return;
     recent[name] = t;
     const depth = Math.max(0, Math.min(6, (n | 0) - 1));
-    if (musicOn && (name === 'win' || name === 'cheer' || name === 'special')) {
+    if (musicOn && (name === 'win' || name === 'cheer' || name === 'special' || name === 'burst')) {
       song.volume.gain.cancelScheduledValues(t);
       ramp(song.volume.gain, 0.22, t, 0.028);
       ramp(song.volume.gain, 0.43, t + (name === 'win' ? 1.44 : 0.51), 0.18);
@@ -249,6 +249,14 @@
         pluck(fx, t + 0.037, run[depth] - 12, 0.102, 0.51, -0.08);
         bell(t + 0.12, run[depth + 2], 0.092, 0.66, 0.09);
         if (depth) bell(t + 0.19, run[depth + 3], 0.065, 0.76, -0.17);
+        break;
+      case 'burst':
+        tone(fx, t, 105, 0.32, 0.15, 0, 240);
+        brush(fx, t, 1080, 0.28, 0.18, 0, 0.065);
+        [62, 69, 74].forEach((v, i) => {
+          bubble(t + i * 0.054, v, 0.13, (i - 1) * 0.24);
+          bell(t + 0.12 + i * 0.06, v + 5, 0.085, 0.62, (1 - i) * 0.22);
+        });
         break;
       case 'special':
         brush(fx, t, 2600, 0.46, 0.23, 0, 0.102);

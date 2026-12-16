@@ -1,4 +1,4 @@
-/* Pure rules. Cells 0..4 are plain fruit. Higher groups mark row, column and sun fruit. */
+/* Each group of five codes keeps its fruit colour. Kinds: plain, row, column, star, 3x3. */
 (function(root, make) {
   'use strict';
   const engine = make();
@@ -92,27 +92,41 @@
   }
   function solved(s){return s.goals.every(g=>g.got>=g.need);}
   function wave(c,swap){
-    const groups=lines(c), burst=new Set(), created=new Map(), touched=new Set(), triggers=[];
+    const burst=new Set(), created=new Map(), touched=new Set(), crosses=new Set(), triggers=[], blast=new Set();
     const activate=swap&&swap.some(i=>kind(c[i]));
+    // A star exchange spends both pieces. Its own colour must not form a second
+    // match, or turn a fruit of the chosen colour back into a new special.
+    const starSwap=activate&&swap.some(i=>kind(c[i])===3);
+    const groups=starSwap?[]:lines(c);
     if(!groups.length&&!activate)return null;
     if(activate)for(const i of swap)if(kind(c[i]))burst.add(i);
+    // Identify shared centres before awarding stripes for either arm.
+    for(const {ids} of groups)for(const i of ids){
+      if(touched.has(i))crosses.add(i);
+      touched.add(i);burst.add(i);
+    }
+    for(const i of crosses)if(!kind(c[i]))created.set(i,20+color(c[i]));
     for(const {ids,dir} of groups){
-      const cross=ids.find(i=>touched.has(i));
-      for(const i of ids){burst.add(i);touched.add(i);}
-      if(ids.length<4&&cross===undefined)continue;
-      const pivot=cross!==undefined?cross:((swap||[]).find(i=>ids.includes(i))??ids[Math.floor(ids.length/2)]);
-      if(!kind(c[pivot]))created.set(pivot,(cross!==undefined||ids.length>=5?15:dir===1?5:10)+color(c[pivot]));
+      if(ids.length<4||ids.some(i=>crosses.has(i)))continue;
+      const pivot=(swap||[]).find(i=>ids.includes(i))??ids[Math.floor(ids.length/2)];
+      if(!kind(c[pivot]))created.set(pivot,(ids.length>=5?15:dir===1?5:10)+color(c[pivot]));
     }
     // Advancing a Set iterator also processes newly added chain reactions, at most 36 cells.
     for(const i of burst){
       const bonus=kind(c[i]);
       if(!bonus)continue;
-      triggers.push([i,bonus]);
+      // c already contains the exchanged pieces. Look up the other end of
+      // the swap, regardless of which piece the player selected first.
+      const target=bonus===3&&swap?.includes(i)?color(c[swap[0]===i?swap[1]:swap[0]]):color(c[i]);
+      triggers.push([i,bonus,target]);
       for(let j=0;j<count;j++){
-        if((bonus===1&&Math.floor(j/N)===Math.floor(i/N))||(bonus===2&&j%N===i%N)||(bonus===3&&color(c[j])===color(c[i])))burst.add(j);
+        if((bonus===1&&Math.floor(j/N)===Math.floor(i/N))||(bonus===2&&j%N===i%N)||(bonus===3&&color(c[j])===target))burst.add(j);
+        if(bonus===4&&Math.abs(j%N-i%N)<=1&&Math.abs(Math.floor(j/N)-Math.floor(i/N))<=1){
+          burst.add(j);blast.add(j);
+        }
       }
     }
-    return {hits:[...burst],created:[...created],triggers};
+    return {hits:[...burst],created:[...created],triggers,blast:[...blast]};
   }
   function fall(c,w){
     const holes=new Set(w.hits), left=c.slice(), drop=Array(count).fill(0);
