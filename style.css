@@ -23,6 +23,13 @@ h1 img{width:min(calc(47*var(--v)),43vw,490px);filter:drop-shadow(0 4px 2px #733
 nav{position:absolute;top:clamp(18px,3vh,42px);right:clamp(18px,3vw,56px);display:flex;gap:clamp(12px,1.2vw,24px)}
 .round{width:var(--button);height:var(--button);display:grid;place-items:center;color:#fff9de;border:3px solid #884019;background:linear-gradient(#ffbf53,#f89727 55%,#e76f12);border-radius:50%;box-shadow:inset 0 3px 0 #ffec99,inset 0 -4px 0 #cf5810,0 3px 0 #743514,0 5px 5px #7133064a}
 .round svg{width:63%;height:63%;filter:drop-shadow(0 2px 0 #9d450d)}
+#install{position:absolute;left:clamp(12px,3vw,56px);top:clamp(18px,3vh,42px);flex-shrink:0;min-height:46px;border:2px solid #8c4619;color:#6b330c;background:linear-gradient(#fffdec,#ffe39a);box-shadow:inset 0 2px 0 #fff,0 3px 0 #914415,0 5px 5px #71330640;border-radius:2em;padding:.3em .63em;font-size:clamp(18px,2.55vh,26px);white-space:nowrap}
+.launch{display:flex;align-items:center;justify-content:center;gap:.5em;color:#873708;font-size:1.2em}
+.launch img{width:2.15em;height:2.15em}
+#detail .step{border-top:2px dashed #edc57f;padding-top:.5em;line-height:1.5}
+.step b{color:#8b3407;font-weight:900}
+#address{font:600 1rem/1.45 system-ui;user-select:all;overflow-wrap:anywhere}
+#copytip{font-size:1.05rem}
 #sound .off,#sound.mute .on{display:none} #sound.mute .off{display:block}
 .play{display:grid;grid-template-columns:1fr var(--side) 1fr;width:100%;align-items:center;gap:min(2.7vw,4.7vh,56px);position:relative}
 .board{width:var(--side);height:var(--side);position:relative;border:clamp(3px,.48vh,5px) solid #873e14;border-radius:6.4%;padding:calc(var(--side)*.026);background:linear-gradient(100deg,#ffea9c21 25%,#e9842330 26% 28%,#ffefb01f 29% 70%,#d774251c 71% 73%,#fff9c631 74%),linear-gradient(165deg,#ffd16c 0%,#f9a340 40%,#e98729 72%,#ffc462);box-shadow:inset 0 4px 0 #ffea9c,inset 0 -5px 0 #d97823,0 5px 0 #733315,0 11px 12px #592c194d;isolation:isolate}
@@ -116,6 +123,11 @@ html.big{font-size:116%}
   body:before{background-size:auto 100%;background-position:42% 50%}
   #game{gap:clamp(12px,2.15vh,26px);padding-top:max(9px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
   header{width:min(94vw,680px);justify-content:space-between}
+  header.has-install{gap:clamp(5px,1.75vw,13px)}
+  .has-install h1{min-width:0}
+  .has-install h1 img{max-width:100%}
+  #install{position:static;font-size:clamp(18px,4.9vw,25px);min-height:44px;padding:.3em .47em}
+  .has-install nav{flex-shrink:0;gap:clamp(6px,2.2vw,15px)}
   h1 img{width:min(56vw,29vh,340px)}
   nav{position:static;gap:clamp(9px,3vw,18px)}
   .play{display:contents}
@@ -158,6 +170,7 @@ html.big{font-size:116%}
   #coach{margin-top:3px}
 }
 @media(min-aspect-ratio: 6/5) and (max-height:555px) and (orientation:landscape) {
+  #install{top:8px;left:2vw;min-height:40px;font-size:17px}
   :root{--button:40px;--side:max(254px,min(70vh,51vw));--body:16px}
   #game{gap:5px;padding:4px 0 8px}
   h1 img{width:34vh}

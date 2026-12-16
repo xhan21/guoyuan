@@ -1,6 +1,6 @@
 // Keep other GitHub Pages projects on this origin untouched.
-const CACHE='sunny-orchard-20261216-3';
-const FILES=['./','index.html','engine.js','game.js','sound.js','style.css','app.webmanifest','icon.png','sun.webp','title.webp','mimi.webp','apple.svg','grapes.svg','lemon.svg','pear.svg','berry.svg','star.svg','grid9.svg','bulb.svg','shuffle.svg','cup.svg'];
+const CACHE='sunny-orchard-20261216-4';
+const FILES=['./','index.html','engine.js','game.js','sound.js','style.css','app.webmanifest','icon.png','apple-512.png','sun.webp','title.webp','mimi.webp','apple.svg','grapes.svg','lemon.svg','pear.svg','berry.svg','star.svg','grid9.svg','bulb.svg','shuffle.svg','cup.svg'];
 const paths=new Set(FILES.map(f=>new URL(f,self.registration.scope).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const store=await caches.open(CACHE);
