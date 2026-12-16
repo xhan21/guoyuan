@@ -36,7 +36,13 @@ function phone(standalone=false,ua='',url=root){
   }
   const ids={};
   for(const [tag,id] of html.matchAll(/<[^>]+\bid="(\w+)"[^>]*>/g))ids[id]=Object.assign(element(),{hidden:/\shidden\b/.test(tag)});
-  assert(ids.install,'Missing home screen button');
+  assert.match(html,/<a id="install" href="#desktop"/);
+  assert.match(read('style.css'),/#desktop:target/);
+  ids.honorSteps.innerHTML=html.split('<div id="honorSteps">')[1].split('</div>')[0];
+  Object.defineProperty(ids.detail,'innerHTML',{set(value){
+    this.html=value;
+    for(const id of ['nativeInstall','installtip','copytip'])ids[id]=value.includes('id="'+id+'"')?element():null;
+  },get(){return this.html}});
   const document=Object.assign(element(),{documentElement:element(),getElementById:id=>ids[id],createElement:element,querySelector:element});
   const win=Object.assign(element(),{document,URL,location:new URL(url),isSecureContext:true,innerWidth:390,
     navigator:{userAgent:'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 '+ua},
@@ -44,7 +50,8 @@ function phone(standalone=false,ua='',url=root){
     localStorage:{getItem:()=>null,setItem:noop},setTimeout:noop,clearTimeout:noop,
     Orchard:require('../engine.js'),OrchardAudio:{set:noop,play:noop,unlock:noop}});
   win.window=win;vm.runInNewContext(read('game.js'),win);
-  return {win,ids};
+  const press=act=>ids.detail.fire('click',{target:{closest:()=>({dataset:{act}})}});
+  return {win,ids,press};
 }
 (async()=>{
   await assets();
@@ -54,29 +61,46 @@ function phone(standalone=false,ua='',url=root){
   assert.equal(wx.ids.cover.hidden,false);
   for(const term of ['微信','打开方式','荣耀浏览器','复制游戏网址'])assert(wx.ids.detail.innerHTML.includes(term));
   const honor=phone(false,'HONORBrowser/15');
-  await honor.ids.install.onclick();
-  assert.match(honor.ids.detail.innerHTML,/荣耀浏览器右下角/);
+  let prevented=0;
+  honor.ids.install.onclick({preventDefault:()=>prevented++});
+  assert.equal(prevented,1);
+  assert.match(honor.ids.detail.innerHTML,/工具箱/);
+  assert.match(honor.ids.detail.innerHTML,/问AI/);
   honor.ids.close.onclick();
-  let rejected=0;
-  honor.win.fire('beforeinstallprompt',{preventDefault:noop,prompt(){rejected++;throw Error('not permitted')}});
-  await honor.ids.install.onclick();
-  assert.equal(honor.ids.cover.hidden,false);
-  honor.ids.close.onclick();await honor.ids.install.onclick();assert.equal(rejected,1);
-  const cancelled=phone();
-  cancelled.win.fire('beforeinstallprompt',{preventDefault:noop,prompt:noop,userChoice:Promise.resolve({outcome:'dismissed'})});
-  await cancelled.ids.install.onclick();
-  assert.equal(cancelled.ids.install.hidden,false);
-  assert.match(cancelled.ids.message.textContent,/取消/);
-  const {win,ids}=phone();
-  assert.equal(ids.install.hidden,false);
-  await ids.install.onclick();
-  assert.equal(ids.cover.hidden,false);
-  assert.match(ids.detail.innerHTML,/桌面|主屏幕/);ids.close.onclick();
-  let prompts=0,deferred=false;
-  const userChoice=Promise.resolve({outcome:'accepted'});
-  win.fire('beforeinstallprompt',{preventDefault(){deferred=true},prompt(){prompts++;return userChoice},userChoice});
-  assert(deferred);assert.equal(prompts,0);
-  await ids.install.onclick();assert.equal(prompts,1);
-  win.fire('appinstalled');assert.equal(ids.install.hidden,true);
-  console.log('PASS manifest, PNG dimensions, offline cache, Android instructions, install prompt and standalone mode.');
+  honor.win.location.hash='#desktop';honor.win.fire('hashchange');
+  assert(!honor.ids.cover.hidden);
+  honor.ids.close.onclick();
+  honor.ids.prefs.onclick();honor.press('desktop');
+  assert.match(honor.ids.detail.innerHTML,/问AI/);
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  for(const scenario of ['throw','rejected','hangPrompt','hangChoice','dismissed','accepted']){
+    const {ids,win,press}=phone();
+    let prompts=0,deferred=0;
+    const pending=new Promise(noop);
+    const userChoice=scenario==='hangChoice'?pending:Promise.resolve({outcome:scenario});
+    win.fire('beforeinstallprompt',{preventDefault(){deferred++},prompt(){
+      prompts++;
+      if(scenario==='throw')throw Error('blocked');
+      if(scenario==='rejected')return Promise.reject(Error('blocked'));
+      if(scenario==='hangPrompt')return pending;
+    },userChoice});
+    assert.equal(deferred,1);
+    assert(!ids.install.hidden);
+    ids.install.onclick();
+    assert(!ids.cover.hidden);
+    assert.match(ids.detail.innerHTML,/添加到桌面/);
+    assert.equal(prompts,0);
+    press('nativeInstall');await tick();
+    assert.equal(prompts,1);assert(!ids.cover.hidden);
+    if(scenario==='dismissed')assert.match(ids.installtip.textContent,/取消/);
+    if(scenario==='throw'||scenario==='rejected')assert.match(ids.installtip.textContent,/没有打开/);
+    if(scenario==='accepted'){
+      win.fire('appinstalled');assert(ids.install.hidden);assert(ids.cover.hidden);
+    }else{
+      ids.close.onclick();assert(ids.cover.hidden);
+      ids.install.onclick();assert(!ids.cover.hidden);assert.equal(prompts,1);
+      assert.match(ids.detail.innerHTML,/工具箱/);
+    }
+  }
+  console.log('PASS icons/cache, WeChat, Honor, settings, link, native prompt accepted/dismissed/failed/hung, standalone and repeat taps.');
 })().catch(e=>{console.error(e);process.exit(1)});

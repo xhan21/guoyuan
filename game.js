@@ -400,7 +400,7 @@
   const onWeb=location.protocol==='https:'&&!window.ORCHARD_SINGLE;
   const mobile=/Android|HarmonyOS|HonorBrowser|MagicOS/i.test(ua)||navigator.userAgentData?.platform==='Android';
   const standalone=window.matchMedia&&matchMedia('(display-mode: standalone)');
-  let promptEvent=null,promptBusy=false,installed=false;
+  let promptEvent=null,installed=false;
   function installVisible(){
     install.hidden=!onWeb||!!standalone?.matches||!!navigator.standalone||installed||!mobile;
     $('topbar').classList.toggle('has-install',!install.hidden);
@@ -408,22 +408,22 @@
   function desktopGuide(){
     const wechat=/MicroMessenger/i.test(ua);
     const embedded=wechat||/Weibo|\bQQ\/|; wv\)/i.test(ua);
-    const huawei=/HuaweiBrowser/i.test(ua),honor=/HonorBrowser|MagicOS/i.test(ua);
-    const chrome=/Chrome\//i.test(ua)&&!/Browser|EdgA|UCBrowser|; wv\)/i.test(ua);
-    const menu=honor?'点荣耀浏览器右下角的<b>「工具箱」</b>或菜单，找<b>「添加到桌面」</b>。如果有，点它并确认。':
-      huawei?'点浏览器右下角的菜单，选<b>「添加至」→「桌面」</b>，再确认。':
-      mobile&&chrome&&!embedded?'点浏览器右上角的<b>「⋮」</b>，选<b>「安装并创建快捷方式」→「创建快捷方式」</b>，再点<b>「添加」</b>。有些版本叫「添加到主屏幕」。':
-      '点浏览器的<b>「工具箱」或菜单</b>，找<b>「添加到桌面」</b>或<b>「添加到主屏幕」</b>，再点「添加」。';
-    const change='看到「打开方式」，选<b>「浏览器」</b>或<b>「荣耀浏览器」</b>。';
-    const guide=embedded||!mobile?
-      '<p class="note step"><b>① '+(wechat?'点微信右上角「···」':'点右上角「···」')+'</b><br>选「在浏览器打开」。'+change+'</p>'+
-      '<p class="note step"><b>② 点游戏上方「存到桌面」</b><br>按提示点「添加」或「安装」。也可以在荣耀浏览器右下角的菜单里找「添加到桌面」。</p>':
-      '<p class="note step">'+menu+'</p><p class="note step">'+(honor?'没有这个选项？如果手机上有 Chrome，可以在里面打开游戏，点右上角「⋮」→「安装并创建快捷方式」。':change)+'</p>';
+    const honor=/HonorBrowser|MagicOS/i.test(ua);
+    const chrome=/Chrome\//i.test(ua)&&!/Browser|EdgA|; wv\)/i.test(ua);
+    const wechatStep='<p class="note step"><b>先用手机浏览器打开</b><br>点'+(wechat?'微信':'')+'右上角「···」，选「在浏览器打开」。看到「打开方式」，选「浏览器」或「荣耀浏览器」。</p>';
+    const chromeStep='<p class="note step"><b>如果用的是 Chrome</b><br>点右上角「⋮」→「安装并创建快捷方式」→「创建快捷方式」→「添加」。有些版本叫「添加到主屏幕」。</p>';
+    const honorSteps=$('honorSteps').innerHTML;
+    const alt='<p class="note step">没找到？如果手机上已有 Chrome，可把游戏网址复制到 Chrome 里打开。</p>';
+    let guide=honorSteps;
+    if(embedded||!mobile)guide=wechatStep+honorSteps;
+    else if(/HuaweiBrowser/i.test(ua))guide='<p class="note step">点浏览器右下角的菜单，选<b>「添加至」→「桌面」</b>，再确认。</p>';
+    else if(chrome&&!honor)guide=chromeStep+honorSteps;
+    else guide+=alt;
     const protect=stats.steps||state.level>1?'<p class="note step">换浏览器前先备份。到新浏览器，点「战绩」→「恢复进度」。</p>'+button('backup','备份进度'):'';
-    open('desktop',mobile?'存到桌面':'安卓手机存到桌面','<div class="launch"><img src="icon.png" alt="">果园消消乐</div>'+
-      '<button id="nativeInstall" class="action green" data-act="desktop"'+(promptEvent?'':' hidden')+'>添加到桌面</button>'+
+    open('desktop','存到桌面',
+      '<button id="nativeInstall" class="action green" data-act="nativeInstall"'+(promptEvent?'':' hidden')+'>打开系统安装窗口</button>'+
+      '<div id="installtip" role="status"></div>'+
       (embedded?protect:'')+guide+(embedded?'':protect)+
-      (embedded||!mobile?'<p class="note step">找不到「浏览器」？复制网址，粘贴到手机浏览器的地址栏。</p>':'')+
       button('copyurl','复制游戏网址','blue')+'<div id="copytip" role="status"></div>'+
       button('close','继续游戏','green'));
   }
@@ -437,20 +437,28 @@
       $('address').value=addr;
     }
   }
-  async function desktop(){
-    if(locked||promptBusy||installed||standalone?.matches||!onWeb)return;
-    if(!promptEvent){desktopGuide();return;}
-    const event=promptEvent;promptEvent=null;promptBusy=true;
-    if(mode==='desktop'||mode==='settings')hide();
+  // The first tap must display useful steps even when the browser advertises
+  // installation but never opens a prompt or resolves its promise.
+  function desktop(e){
+    desktopGuide();
+    e?.preventDefault();
+  }
+  function nativeInstall(){
+    if(!promptEvent||mode!=='desktop')return;
+    const event=promptEvent,tip=$('installtip');
+    promptEvent=null;
+    $('nativeInstall').hidden=true;
+    tip.textContent='如果没有弹窗，请按下面的步骤操作。';
+    const report=msg=>{
+      if(mode==='desktop'&&$('installtip')===tip&&!installed)tip.textContent=msg;
+    };
+    const unavailable=()=>report('没有打开安装窗口，请按下面的步骤操作。');
     try{
-      const result=await event.prompt();
-      const choice=result||await event.userChoice;
-      if(!installed&&!mode){
-        if(choice?.outcome==='accepted')say('请在桌面找红苹果图标',4500);
-        else say('已取消，随时可以再试',2800);
-      }
-    }catch(_){if(!installed&&!mode)desktopGuide();}
-    finally{promptBusy=false;}
+      Promise.resolve(event.prompt()).then(result=>result||event.userChoice).then(choice=>{
+        if(choice?.outcome==='accepted')report('已确认，请在桌面找红苹果图标。');
+        else if(choice?.outcome==='dismissed')report('已取消，也可以按下面的步骤添加。');
+      }).catch(unavailable);
+    }catch(_){unavailable();}
   }
   install.onclick=desktop;
   installVisible();
@@ -467,7 +475,7 @@
     });
     standalone?.addEventListener?.('change',installVisible);
   }
-  const actions={help,record,copy,load,preview,apply,desktop,copyurl,backup:showBackup,next:nextLevel,close:()=>hide()};
+  const actions={help,record,copy,load,preview,apply,desktop,nativeInstall,copyurl,backup:showBackup,next:nextLevel,close:()=>hide()};
   details.addEventListener('click',e=>{
     const el=e.target.closest('button');if(!el)return;
     const key=el.dataset.pref;
@@ -522,10 +530,17 @@
   window.addEventListener('pageshow',e=>{if(e.persisted)sync();});
   settingsChanged();prepare();
   if(E.solved(state))win(false);else scheduleHint();
-  if(onWeb&&location.hash==='#desktop'&&!standalone?.matches&&!mode){
-    // Leave a clean URL if the user adds a shortcut from the browser menu.
-    try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}
-    desktopGuide();
+  function guideFromLink(){
+    if(location.hash!=='#desktop')return;
+    if(!standalone?.matches&&(!mode||mode==='settings'))desktopGuide();
+    // A home-screen shortcut should reopen the game, not the guide.
+    try{history.replaceState(null,'',location.pathname+location.search);}catch(_){
+      location.hash='';
+    }
+  }
+  if(onWeb){
+    window.addEventListener('hashchange',guideFromLink);
+    guideFromLink();
   }
   if('serviceWorker' in navigator&&location.protocol!=='file:'&&!window.ORCHARD_SINGLE)
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});

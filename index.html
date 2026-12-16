@@ -15,7 +15,7 @@
 <main id="game">
   <header id="topbar">
     <h1><img src="title.webp" alt="果园消消乐"></h1>
-    <button id="install" hidden>存到桌面</button>
+    <a id="install" href="#desktop" aria-haspopup="dialog" hidden>存到桌面</a>
     <nav aria-label="游戏设置">
       <button class="round" id="sound" aria-label="静音" title="声音">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M6 16H14L25 7Q28 5 28 9V39Q28 43 25 41L14 32H6Q3 32 3 29V19Q3 16 6 16Z"/>
@@ -60,6 +60,28 @@
     <span id="message">交换相邻水果，三个连成一排就能消除</span>
   </div>
 </main>
+<aside id="desktop" aria-label="存到桌面">
+  <div class="fallback">
+    <h2>存到桌面</h2>
+    <div id="honorSteps">
+      <p class="note step"><b>① 找到屏幕最下方的工具箱</b><br>如果看到「问AI」，点它左边的小提包。</p>
+      <svg class="tool-example" viewBox="0 0 300 78" role="img" aria-label="工具箱位置示意图，橙色圆圈内的小提包，在问AI左边">
+        <rect x="3" y="8" width="170" height="62" rx="31" fill="#414145"/>
+        <g fill="none" stroke="#f8f8f8" stroke-width="3.5" stroke-linejoin="round">
+          <path d="M22 36l12-11 12 11v15H22z"/><rect x="62" y="26" width="26" height="26" rx="7"/>
+          <circle cx="136" cy="39" r="30" stroke="#ffbc20" stroke-width="6"/>
+          <rect x="121" y="30" width="30" height="22" rx="5"/>
+          <path d="M129 30v-5h14v5M121 37q15 9 30 0M136 41v4"/>
+        </g>
+        <circle cx="150" cy="26" r="5" fill="#ff5146"/>
+        <rect x="182" y="8" width="115" height="62" rx="31" fill="#7773ce"/>
+        <text x="239" y="47" fill="#fff" font-size="24" font-weight="bold" text-anchor="middle">问AI</text>
+      </svg>
+      <p class="note step"><b>② 找「添加到桌面」</b><br>如果有这个选项，点它，再点「添加」。</p>
+    </div>
+    <a class="action green" href="#game">回到游戏</a>
+  </div>
+</aside>
 <div id="cover" hidden>
   <section role="dialog" aria-modal="true" aria-labelledby="heading" id="dialog" tabindex="-1">
     <button id="close" class="round" aria-label="关闭">×</button>
